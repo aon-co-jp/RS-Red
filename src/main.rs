@@ -24,6 +24,7 @@ mod access;
 mod accounts;
 mod auth;
 mod comments;
+mod connect;
 mod ddns;
 mod mail;
 mod project;
@@ -1053,7 +1054,7 @@ fn env_data_dir() -> PathBuf {
 
 /// ルーティング定義を`main()`とテスト(`poem::test::TestClient`)の両方から
 /// 再利用できるように切り出したもの。
-fn build_routes(state: AppState) -> impl poem::Endpoint {
+fn build_inner(state: AppState) -> impl poem::Endpoint {
     Route::new()
         .at("/", get(index))
         .at("/pkg/:file", get(serve_pkg))
@@ -1076,6 +1077,17 @@ fn build_routes(state: AppState) -> impl poem::Endpoint {
         .at("/api/wiki/:id", get(get_wiki_page).put(update_wiki_page).delete(delete_wiki_page))
         .data(state)
         .with(Tracing)
+}
+
+/// 公開用のルート。旧REST(`/api/...`)は404、Connect(`/rs_red.*`)だけを受ける。
+fn build_routes(state: AppState) -> impl poem::Endpoint {
+    connect::ConnectGate(build_inner(state))
+}
+
+/// テスト用: 内部ハンドラーを直接たたく(旧REST形)。
+#[cfg(test)]
+fn build_inner_for_test(state: AppState) -> impl poem::Endpoint {
+    build_inner(state)
 }
 
 #[tokio::main]
@@ -1143,12 +1155,39 @@ mod handler_tests {
     }
 
     #[tokio::test]
+    async fn connect_roundtrip_and_old_rest_is_404() {
+        let state = make_state("connect", true).await;
+        let admin = admin_token(&state);
+        let client = TestClient::new(build_routes(state));
+        let auth = format!("Bearer {admin}");
+
+        let r = client.post("/rs_red.Projects/Create").header("Authorization", &auth).header("content-type", "application/json").body(r#"{"name":"p1"}"#).send().await;
+        let status = r.0.status();
+        let text = r.0.into_body().into_string().await.unwrap();
+        assert!(status == poem::http::StatusCode::OK || status == poem::http::StatusCode::CREATED, "{status} {text}");
+        let id = serde_json::from_str::<serde_json::Value>(&text).unwrap()["id"].as_u64().unwrap();
+
+        let r = client.post("/rs_red.Projects/Get").header("Authorization", &auth).body(format!(r#"{{"id":{id}}}"#)).send().await;
+        r.assert_status_is_ok();
+        let r = client.post("/rs_red.Tickets/List").body("{}").send().await;
+        r.assert_status_is_ok();
+        r.assert_text("[]").await;
+        client.get("/rs_red.Tickets/List").send().await.assert_status(poem::http::StatusCode::METHOD_NOT_ALLOWED);
+        client.post("/rs_red.Projects/Nope").body("{}").send().await.assert_status(poem::http::StatusCode::NOT_FOUND);
+        client.post("/rs_red.Projects/Get").body("{}").send().await.assert_status(poem::http::StatusCode::BAD_REQUEST);
+        for p in ["/api/tickets", "/api/projects", "/api/accounts"] {
+            client.get(p).send().await.assert_status(poem::http::StatusCode::NOT_FOUND);
+        }
+        client.get("/healthz").send().await.assert_status_is_ok();
+    }
+
+    #[tokio::test]
     async fn unauthenticated_list_tickets_returns_200_with_empty_array() {
         // HANDOFFに明記された設計: 未ログインの`GET /api/tickets`は
         // 401ではなく200・空配列(project単位のフィルタリングにより
         // 可視チケットが0件になるため)。
         let state = make_state("list-empty", true).await;
-        let app = build_routes(state);
+        let app = build_inner_for_test(state);
         let client = TestClient::new(app);
 
         let resp = client.get("/api/tickets").send().await;
@@ -1165,7 +1204,7 @@ mod handler_tests {
         // `cargo test`実行時のカレントディレクトリ(リポジトリルート)には
         // 実際に`web/index.html`が存在し、GUIシェルが返る。
         let state = make_state("landing-page", true).await;
-        let app = build_routes(state);
+        let app = build_inner_for_test(state);
         let client = TestClient::new(app);
 
         let resp = client.get("/").send().await;
@@ -1187,7 +1226,7 @@ mod handler_tests {
     async fn self_service_account_request_returns_201_and_creates_pending_request() {
         let state = make_state("self-service-request", true).await;
         let data_root = state.data_root.clone();
-        let app = build_routes(state);
+        let app = build_inner_for_test(state);
         let client = TestClient::new(app);
 
         let resp = client
@@ -1207,7 +1246,7 @@ mod handler_tests {
         let state = make_state("approve-grants-access", false).await;
         let data_root = state.data_root.clone();
         let token = admin_token(&state);
-        let app = build_routes(state);
+        let app = build_inner_for_test(state);
         let client = TestClient::new(app);
 
         // まず自己申請を作成。
@@ -1255,7 +1294,7 @@ mod handler_tests {
         let state = make_state("locked-rejects-approval", true).await;
         let data_root = state.data_root.clone();
         let token = admin_token(&state);
-        let app = build_routes(state);
+        let app = build_inner_for_test(state);
         let client = TestClient::new(app);
 
         client
@@ -1291,7 +1330,7 @@ mod handler_tests {
     async fn project_crud_via_http() {
         let state = make_state("project-crud", true).await;
         let token = admin_token(&state);
-        let app = build_routes(state);
+        let app = build_inner_for_test(state);
         let client = TestClient::new(app);
 
         // 非管理者(未ログイン)は作成できない。
@@ -1361,7 +1400,7 @@ mod handler_tests {
     async fn create_ticket_against_nonexistent_project_fails_cleanly() {
         let state = make_state("ticket-nonexistent-project", true).await;
         let token = admin_token(&state);
-        let app = build_routes(state);
+        let app = build_inner_for_test(state);
         let client = TestClient::new(app);
 
         let resp = client
@@ -1382,7 +1421,7 @@ mod handler_tests {
         let state = make_state("access-control-real-project-id", true).await;
         let data_root = state.data_root.clone();
         let admin = admin_token(&state);
-        let app = build_routes(state);
+        let app = build_inner_for_test(state);
         let client = TestClient::new(app);
 
         // 管理者がプロジェクトを作成。
@@ -1415,7 +1454,7 @@ mod handler_tests {
         // TestClientでセッションを発行して検証する)。
         let state2 = AppState { data_root: data_root.clone(), auth: Arc::new(auth::AuthStore::default()), admin_email: ADMIN_EMAIL.to_string(), smtp: None, accounts_locked: true, backend: std::sync::Arc::new(storage::LocalFsBackend) };
         let member_session = state2.auth.create_session("member@example.com");
-        let app2 = build_routes(state2);
+        let app2 = build_inner_for_test(state2);
         let client2 = TestClient::new(app2);
 
         let resp = client2
@@ -1429,7 +1468,7 @@ mod handler_tests {
         // 別の(許可されていない)一般ユーザーは403。
         let stranger_state = AppState { data_root: data_root.clone(), auth: Arc::new(auth::AuthStore::default()), admin_email: ADMIN_EMAIL.to_string(), smtp: None, accounts_locked: true, backend: std::sync::Arc::new(storage::LocalFsBackend) };
         let stranger_session = stranger_state.auth.create_session("stranger@example.com");
-        let stranger_app = build_routes(stranger_state);
+        let stranger_app = build_inner_for_test(stranger_state);
         let stranger_client = TestClient::new(stranger_app);
         stranger_client
             .post("/api/tickets")
@@ -1447,7 +1486,7 @@ mod handler_tests {
     async fn subproject_hierarchy_children_listing_and_cycle_rejection() {
         let state = make_state("subproject-hierarchy", true).await;
         let token = admin_token(&state);
-        let app = build_routes(state);
+        let app = build_inner_for_test(state);
         let client = TestClient::new(app);
 
         // ルートプロジェクトを作成。
@@ -1506,7 +1545,7 @@ mod handler_tests {
         let state = make_state("comment-create-gated", true).await;
         let data_root = state.data_root.clone();
         let admin = admin_token(&state);
-        let app = build_routes(state);
+        let app = build_inner_for_test(state);
         let client = TestClient::new(app);
 
         let created = client
@@ -1538,7 +1577,7 @@ mod handler_tests {
         // editが無い一般ユーザーは403。
         let stranger_state = AppState { data_root: data_root.clone(), auth: Arc::new(auth::AuthStore::default()), admin_email: ADMIN_EMAIL.to_string(), smtp: None, accounts_locked: true, backend: std::sync::Arc::new(storage::LocalFsBackend) };
         let stranger_session = stranger_state.auth.create_session("stranger@example.com");
-        let stranger_app = build_routes(stranger_state);
+        let stranger_app = build_inner_for_test(stranger_state);
         let stranger_client = TestClient::new(stranger_app);
         stranger_client
             .post(format!("/api/tickets/{ticket_id}/comments"))
@@ -1554,7 +1593,7 @@ mod handler_tests {
         access::save(&data_root, project_id, &config, &storage::LocalFsBackend).await.unwrap();
         let member_state = AppState { data_root: data_root.clone(), auth: Arc::new(auth::AuthStore::default()), admin_email: ADMIN_EMAIL.to_string(), smtp: None, accounts_locked: true, backend: std::sync::Arc::new(storage::LocalFsBackend) };
         let member_session = member_state.auth.create_session("member@example.com");
-        let member_app = build_routes(member_state);
+        let member_app = build_inner_for_test(member_state);
         let member_client = TestClient::new(member_app);
         let posted = member_client
             .post(format!("/api/tickets/{ticket_id}/comments"))
@@ -1576,7 +1615,7 @@ mod handler_tests {
         let state = make_state("comment-view-gated", true).await;
         let data_root = state.data_root.clone();
         let admin = admin_token(&state);
-        let app = build_routes(state);
+        let app = build_inner_for_test(state);
         let client = TestClient::new(app);
 
         let created = client
@@ -1609,7 +1648,7 @@ mod handler_tests {
         // 権限の無い一般ユーザーは403。
         let stranger_state = AppState { data_root: data_root.clone(), auth: Arc::new(auth::AuthStore::default()), admin_email: ADMIN_EMAIL.to_string(), smtp: None, accounts_locked: true, backend: std::sync::Arc::new(storage::LocalFsBackend) };
         let stranger_session = stranger_state.auth.create_session("stranger@example.com");
-        let stranger_app = build_routes(stranger_state);
+        let stranger_app = build_inner_for_test(stranger_state);
         let stranger_client = TestClient::new(stranger_app);
         stranger_client
             .get(format!("/api/tickets/{ticket_id}/comments"))
@@ -1624,7 +1663,7 @@ mod handler_tests {
         access::save(&data_root, project_id, &config, &storage::LocalFsBackend).await.unwrap();
         let viewer_state = AppState { data_root: data_root.clone(), auth: Arc::new(auth::AuthStore::default()), admin_email: ADMIN_EMAIL.to_string(), smtp: None, accounts_locked: true, backend: std::sync::Arc::new(storage::LocalFsBackend) };
         let viewer_session = viewer_state.auth.create_session("viewer@example.com");
-        let viewer_app = build_routes(viewer_state);
+        let viewer_app = build_inner_for_test(viewer_state);
         let viewer_client = TestClient::new(viewer_app);
         let resp = viewer_client
             .get(format!("/api/tickets/{ticket_id}/comments"))
@@ -1647,7 +1686,7 @@ mod handler_tests {
         let state = make_state("wiki-lifecycle", true).await;
         let data_root = state.data_root.clone();
         let admin = admin_token(&state);
-        let app = build_routes(state);
+        let app = build_inner_for_test(state);
         let client = TestClient::new(app);
 
         let created = client
@@ -1689,7 +1728,7 @@ mod handler_tests {
         // editが無い一般ユーザーは改訂できない(403)。
         let stranger_state = AppState { data_root: data_root.clone(), auth: Arc::new(auth::AuthStore::default()), admin_email: ADMIN_EMAIL.to_string(), smtp: None, accounts_locked: true, backend: std::sync::Arc::new(storage::LocalFsBackend) };
         let stranger_session = stranger_state.auth.create_session("stranger@example.com");
-        let stranger_app = build_routes(stranger_state);
+        let stranger_app = build_inner_for_test(stranger_state);
         let stranger_client = TestClient::new(stranger_app);
         stranger_client
             .put(format!("/api/wiki/{page_id}"))
@@ -1743,7 +1782,7 @@ mod handler_tests {
     async fn ticket_gantt_fields_are_persisted_and_validated() {
         let state = make_state("ticket-gantt-fields", true).await;
         let admin = admin_token(&state);
-        let app = build_routes(state);
+        let app = build_inner_for_test(state);
         let client = TestClient::new(app);
 
         let created_project = client
@@ -1814,7 +1853,7 @@ mod handler_tests {
     async fn list_tickets_supports_status_and_project_id_filters() {
         let state = make_state("ticket-list-filters", true).await;
         let admin = admin_token(&state);
-        let app = build_routes(state);
+        let app = build_inner_for_test(state);
         let client = TestClient::new(app);
 
         let mut project_ids = Vec::new();

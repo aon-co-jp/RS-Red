@@ -90,16 +90,47 @@ fn current_ticket_id() -> u64 {
     input_value("selected-ticket-id").parse().unwrap_or(0)
 }
 
+/// 旧REST形(`/api/...`)の呼び出しを Connect(`POST /rs_red.<Service>/<Method>`)へ写す。
+/// パス中のIDは本文の `id` に入れる。画面の呼び出し側は変えずに済ませるための薄い層。
+fn to_rpc(method: &str, path: &str, body: Option<String>) -> (String, String) {
+    let segs: Vec<&str> = path.trim_start_matches("/api/").split('/').collect();
+    let (name, id): (&str, Option<&str>) = match (method, segs.as_slice()) {
+        ("POST", ["auth", "request-otp"]) => ("Auth/RequestOtp", None),
+        ("POST", ["auth", "verify-otp"]) => ("Auth/VerifyOtp", None),
+        ("POST", ["auth", "logout"]) => ("Auth/Logout", None),
+        ("GET", ["projects"]) => ("Projects/List", None),
+        ("POST", ["projects"]) => ("Projects/Create", None),
+        ("GET", ["tickets"]) => ("Tickets/List", None),
+        ("POST", ["tickets"]) => ("Tickets/Create", None),
+        ("GET", ["tickets", id]) => ("Tickets/Get", Some(id)),
+        ("PUT", ["tickets", id]) => ("Tickets/Update", Some(id)),
+        ("GET", ["tickets", id, "comments"]) => ("Comments/List", Some(id)),
+        ("POST", ["tickets", id, "comments"]) => ("Comments/Create", Some(id)),
+        ("GET", ["projects", id, "wiki"]) => ("Wiki/List", Some(id)),
+        ("POST", ["projects", id, "wiki"]) => ("Wiki/Create", Some(id)),
+        ("GET", ["wiki", id]) => ("Wiki/Get", Some(id)),
+        _ => ("Unknown/Unknown", None),
+    };
+    let mut obj = match body.as_deref().map(serde_json::from_str::<serde_json::Value>) {
+        Some(Ok(serde_json::Value::Object(m))) => m,
+        _ => serde_json::Map::new(),
+    };
+    if let Some(id) = id {
+        let v = id.parse::<u64>().map(serde_json::Value::from).unwrap_or_else(|_| serde_json::Value::from(id));
+        obj.insert("id".to_string(), v);
+    }
+    (format!("/rs_red.{name}"), serde_json::Value::Object(obj).to_string())
+}
+
 /// `fetch()`の薄いラッパー。`Authorization: Bearer`はセッションがあれば
 /// 自動付与する。戻り値は`(status, body_text)`。
 async fn api(method: &str, path: &str, body: Option<String>) -> Result<(u16, String), JsValue> {
+    let (path, body) = to_rpc(method, path, body);
     let mut opts = RequestInit::new();
-    opts.set_method(method);
+    opts.set_method("POST");
     opts.set_mode(RequestMode::SameOrigin);
-    if let Some(b) = &body {
-        opts.set_body(&JsValue::from_str(b));
-    }
-    let request = Request::new_with_str_and_init(path, &opts)?;
+    opts.set_body(&JsValue::from_str(&body));
+    let request = Request::new_with_str_and_init(&path, &opts)?;
     request.headers().set("Content-Type", "application/json")?;
     if let Some(token) = session_token() {
         request.headers().set("Authorization", &format!("Bearer {token}"))?;
