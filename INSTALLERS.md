@@ -1,17 +1,17 @@
 # Latest installers / 最新のインストーラー
 
-Version / 版: `v0.1.0` (2026-07-22) - https://github.com/aon-co-jp/RS-Red/releases/tag/v0.1.0
+Version / 版: `v0.2.0` (2026-11-30) - https://github.com/aon-co-jp/RS-Red/releases/tag/v0.2.0
 
 ## Linux
 
 | File | Size | SHA-256 |
 |---|---|---|
-| [rs-chiketto-linux-x86_64.tar.gz](https://github.com/aon-co-jp/RS-Red/releases/download/v0.1.0/rs-chiketto-linux-x86_64.tar.gz) | 3 MB | f820d20d7aa45be34b45aa295ad73059dded54d76c8aee0fbfc31532a51836a1 |
+| [rs-chiketto-linux-x86_64.tar.gz](https://github.com/aon-co-jp/RS-Red/releases/download/v0.2.0/rs-chiketto-linux-x86_64.tar.gz) | 3.9 MB | 992903e62b18e0f13eaee1b53c1baa3ee87a3001f9e52ce74722ca8bb8880587 |
 
 ## Other / その他
 
 | File | Size | SHA-256 |
 |---|---|---|
-| [rs-chiketto-windows-x86_64.zip](https://github.com/aon-co-jp/RS-Red/releases/download/v0.1.0/rs-chiketto-windows-x86_64.zip) | 2.4 MB | 2ed2732dc832245ea9c9980501037dbfa928f0f36f274631bb35da992ed1de80 |
+| [rs-chiketto-windows-x86_64.zip](https://github.com/aon-co-jp/RS-Red/releases/download/v0.2.0/rs-chiketto-windows-x86_64.zip) | 3.2 MB | 58f0daa54a2ac9502f6e7a342b87335250a81e5484802376bf98d617029f16ac |
 
 _Unsigned builds may show an OS warning. / 署名のないものは、OSが警告を出すことがあります。_
