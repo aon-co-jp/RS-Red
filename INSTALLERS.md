@@ -2,6 +2,12 @@
 
 Version / 版: `v0.2.0` (2026-11-30) - https://github.com/aon-co-jp/RS-Red/releases/tag/v0.2.0
 
+## Windows
+
+| File | Size | SHA-256 |
+|---|---|---|
+| [rs-chiketto-windows-x86_64-setup.exe](https://github.com/aon-co-jp/RS-Red/releases/download/v0.2.0/rs-chiketto-windows-x86_64-setup.exe) | 4.1 MB | 7ba4d02c0a37b45fd4a3bfc4320bfbcd0337a483a2d66f2157b07ae8b22dd9c4 |
+
 ## Linux
 
 | File | Size | SHA-256 |
