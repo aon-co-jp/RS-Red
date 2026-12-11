@@ -218,3 +218,7 @@ let bytes = serde_json::to_vec_pretty(store).expect("...");
 **日本語**: 最新リリースに Windows 用 `.exe` インストーラー(x64、未署名)と SHA-256 を添付し、一時フォルダーへのインストールとアンインストールを確認しました。今後のタグはリリースの CI が作ります(ARM64 版は CI のビルドのみ確認)。同じ AppId(製品識別子)を保つので、新しい版を入れると旧版はその場で置き換わります。アンインストールは `{app}` フォルダーごと消さず、利用者のデータと設定を残します。
 
 **English**: A Windows `.exe` installer (x64, unsigned) with SHA-256 is attached to the latest release; install and uninstall into a temporary folder were verified. Future tags build it in the release CI (ARM64 was only build-checked). The AppId (product id) is stable, so installing a newer version replaces the old one in place. Uninstall no longer deletes the whole app folder, so user data and settings are kept.
+
+## 2026-12-11 v0.2.0 公開の記録 / v0.2.0 release record
+**日本語**: Connect 版の v0.2.0 を公開済み(リリースCI成功)。紹介ページ https://easy-web.tokyo/RS-Red/ を v0.2.0 の配布物と SHA-256 に更新済みで、2026-12-11 に 200 を確認。以前の「新リリースは未了」という記述は古くなりました。**未確認**: 配布バイナリの実行(署名なし)、認証後の通し操作。本番でアプリ本体は動かしていません(紹介ページのみ)。
+**English**: v0.2.0 (the Connect version) is released (release CI succeeded). The page https://easy-web.tokyo/RS-Red/ links the v0.2.0 assets with SHA-256 and returned 200 on 2026-12-11. The earlier "new release still open" note is outdated. **Unverified**: running the released binaries (unsigned) and any authenticated end-to-end flow. The app itself does not run in production (landing page only).
