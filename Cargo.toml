@@ -13,14 +13,14 @@ path = "src/main.rs"
 [dependencies]
 poem = { version = "3.1", features = ["test"] }
 tokio = { version = "1", features = ["full"] }
-anyhow = "1"
+anyhow = { package = "rstd-anyhow", git = "https://github.com/aon-co-jp/RStd" }  # rstd (1)
 tracing = "0.1"
 tracing-subscriber = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rand = "0.8"
 sha2 = "0.10"
-thiserror = "1"
+thiserror = { package = "rstd-thiserror", git = "https://github.com/aon-co-jp/RStd" }  # rstd (1)
 lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "builder", "rustls-tls"] }
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 async-trait = "0.1"
