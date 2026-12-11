@@ -1,3 +1,3 @@
 source: aon-co-jp/RS-Red
-commit: 53c56411507d2eb719ee927d15d2593a62751685
-updated: 2026-12-08T08:40:22Z
+commit: 45798ab3b8572dd0166263a373edd27b164bfaf3
+updated: 2026-12-11T06:37:38Z

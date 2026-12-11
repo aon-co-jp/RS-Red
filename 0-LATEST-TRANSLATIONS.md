@@ -20,7 +20,7 @@ Japanese and English are always the newest. Other languages are not translated e
 
 ## PORTING.md
 
-- 日本語 / ja: 2026-12-05 (latest)
+- 日本語 / ja: 2026-12-11 (latest)
 - English / en: not yet / まだ
 - 简体中文 / zh-Hans: not yet / まだ
 - 繁體中文 / zh-Hant: not yet / まだ
@@ -50,7 +50,7 @@ Japanese and English are always the newest. Other languages are not translated e
 
 ## README.md
 
-- 日本語 / ja: 2026-12-05 (latest)
+- 日本語 / ja: 2026-12-11 (latest)
 - English / en: not yet / まだ
 - 简体中文 / zh-Hans: not yet / まだ
 - 繁體中文 / zh-Hant: not yet / まだ
