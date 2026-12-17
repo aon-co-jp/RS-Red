@@ -17,7 +17,7 @@
 //!
 //! 認証は[`RGit`](https://github.com/aon-co-jp/RGit)で先行実装した
 //! OTPログイン(固定管理者+登録アカウント)をそのまま移植して使用。
-//! ストレージは現時点でJSONファイル永続化(`aruaru-db`/PostgreSQL
+//! ストレージは現時点でJSONファイル永続化(`aruaru-db`/MongoDB
 //! DUAL DB構成への移行は未着手、`CLAUDE.md`のHANDOFF参照)。
 
 mod access;
@@ -794,7 +794,7 @@ const INDEX_HTML: &str = r#"<!DOCTYPE html>
 <li>Wiki・フォーラム</li>
 <li>リポジトリ連携(SCM閲覧、<a href="https://github.com/aon-co-jp/RGit">RGit</a>との連携は将来検討)</li>
 <li>カスタムフィールド・ワークフロー</li>
-<li><code>aruaru-db</code>/PostgreSQLへの移行(現状はJSONファイル永続化)</li>
+<li><code>aruaru-db</code>/MongoDBへの移行(現状はJSONファイル永続化)</li>
 </ul>
 </div>
 
