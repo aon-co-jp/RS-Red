@@ -272,3 +272,7 @@ Apache-2.0
 ## 2026-12-11 v0.2.0 公開の記録 / v0.2.0 release record
 **日本語**: Connect 版の v0.2.0 を公開済み(リリースCI成功)。紹介ページ https://easy-web.tokyo/RS-Red/ を v0.2.0 の配布物と SHA-256 に更新済みで、2026-12-11 に 200 を確認。以前の「新リリースは未了」という記述は古くなりました。**未確認**: 配布バイナリの実行(署名なし)、認証後の通し操作。本番でアプリ本体は動かしていません(紹介ページのみ)。
 **English**: v0.2.0 (the Connect version) is released (release CI succeeded). The page https://easy-web.tokyo/RS-Red/ links the v0.2.0 assets with SHA-256 and returned 200 on 2026-12-11. The earlier "new release still open" note is outdated. **Unverified**: running the released binaries (unsigned) and any authenticated end-to-end flow. The app itself does not run in production (landing page only).
+
+## DUAL DB
+
+Dual storage with aruaru-db and MongoDB is planned.
